@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rent Prediction Results | Rentify</title>
+
+    <link rel="icon" type="image/jpeg" href="{{ url_for('static', filename='images/logo.jpg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .modal-overlay.active {
+            display: flex;
+        }
+        .modal-box {
+            background: #ffffff;
+            border-radius: 14px;
+            max-width: 540px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+            animation: modalFadeIn 0.2s ease-out;
+        }
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: translateY(-12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .modal-header {
+            position: relative;
+            background: #f8fafc;
+        }
+        .modal-header img {
+            width: 100%;
+            height: 250px;
+            object-fit: cover;
+            display: block;
+            cursor: zoom-in;
+        }
+        .modal-close {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: rgba(0, 0, 0, 0.65);
+            color: #fff;
+            border: none;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .room-tabs {
+            display: flex;
+            gap: 6px;
+            padding: 10px 20px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            overflow-x: auto;
+        }
+        .room-tab {
+            padding: 6px 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            background: #e2e8f0;
+            color: #334155;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+        .room-tab.active {
+            background: #2563eb;
+            color: #fff;
+        }
+        .modal-body {
+            padding: 20px 24px 24px;
+        }
+        .modal-title-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .modal-title-row h3 {
+            margin: 0;
+            font-size: 1.25rem;
+            color: #111827;
+        }
+        .modal-title-row p {
+            margin: 4px 0 0;
+            color: #6b7280;
+            font-size: 0.9rem;
+        }
+        .modal-rent {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: #2563eb;
+            white-space: nowrap;
+        }
+        .modal-specs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 14px 0;
+            padding: 12px;
+            background: #f8fafc;
+            border-radius: 8px;
+        }
+        .modal-specs span {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #334155;
+        }
+        .modal-layout-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 14px;
+        }
+        .modal-layout-box small {
+            color: #475569;
+            font-weight: 700;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            display: block;
+            margin-bottom: 8px;
+        }
+        .layout-thumb-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px;
+        }
+        .layout-thumb-card {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            overflow: hidden;
+            cursor: zoom-in;
+            text-align: center;
+            transition: border-color 0.2s, transform 0.2s;
+        }
+        .layout-thumb-card:hover {
+            border-color: #2563eb;
+            transform: translateY(-2px);
+        }
+        .layout-thumb-card img {
+            width: 100%;
+            height: 110px;
+            object-fit: contain;
+            background: #ffffff;
+            display: block;
+        }
+        .layout-thumb-card span {
+            display: block;
+            padding: 5px 8px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #334155;
+            background: #f1f5f9;
+        }
+        .modal-owner-box {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            padding: 14px;
+            border-radius: 8px;
+            margin-bottom: 18px;
+        }
+        .modal-owner-box small {
+            color: #166534;
+            font-weight: 700;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            display: block;
+            margin-bottom: 4px;
+        }
+        .modal-owner-box h4 {
+            margin: 0 0 4px;
+            font-size: 1.05rem;
+            color: #14532d;
+        }
+        .modal-owner-box p {
+            margin: 0;
+            font-size: 0.9rem;
+            color: #166534;
+            font-weight: 500;
+        }
+        .modal-action-btn {
+            width: 100%;
+            padding: 12px;
+            background: #2563eb;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.95rem;
+        }
+        .modal-action-btn:hover {
+            background: #1d4ed8;
+        }
+
+        /* Full-Screen Image Zoom Lightbox */
+        .lightbox-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.88);
+            backdrop-filter: blur(4px);
+            z-index: 3000;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            gap: 12px;
+        }
+        .lightbox-overlay.active {
+            display: flex;
+        }
+        .lightbox-close {
+            position: fixed;
+            top: 18px;
+            right: 22px;
+            background: rgba(255, 255, 255, 0.18);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            font-size: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .lightbox-close:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        .lightbox-overlay img {
+            max-width: 92vw;
+            max-height: 82vh;
+            object-fit: contain;
+            background: #ffffff;
+            border-radius: 10px;
+            padding: 8px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5);
+        }
+        .lightbox-caption {
+            color: #f8fafc;
+            font-size: 0.95rem;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- ================= NAVBAR ================= -->
+<header class="navbar">
+    <div class="logo">
+        <img src="{{ url_for('static', filename='images/logo.jpg') }}" alt="Rentify Logo" class="logo-image">
+        <span>Rent<span>ify</span></span>
+    </div>
+
+    <nav class="nav-links">
+        <a href="{{ url_for('home') }}">Home</a>
+        <a href="{{ url_for('home') }}#search">Find Houses</a>
+        <a href="{{ url_for('home') }}#features">Features</a>
+        <a href="{{ url_for('home') }}#locations">Locations</a>
+        <a href="{{ url_for('home') }}#about">About</a>
+    </nav>
+
+    <div class="nav-actions">
+        {% if session.get('user_id') %}
+            <span class="user-pill">
+                {{ '🛡' if session.get('user_role') == 'admin' else '👤' }}
+                {{ session.get('user_name', 'User') }}
+            </span>
+            {% if session.get('user_role') == 'admin' %}
+                <a href="{{ url_for('admin_dashboard') }}" class="nav-button" style="text-decoration: none;">Admin Panel</a>
+            {% endif %}
+            <a href="{{ url_for('logout') }}" class="nav-button nav-button-outline">Logout</a>
+        {% else %}
+            <a href="{{ url_for('login') }}" class="nav-button" style="text-decoration: none;">Login</a>
+        {% endif %}
+    </div>
+</header>
+
+
+<!-- ================= PREDICTION RESULT ================= -->
+<section class="prediction-result-section" style="padding: 40px 8% 0;">
+    <div class="prediction-result">
+        <div class="result-location">
+            <span>📍</span>
+            <div>
+                <small>SEARCH LOCATION</small>
+                <h3>{{ location }}, {{ district }}, {{ state }}</h3>
+                <p>{{ bhk }} BHK • {{ property_type }}</p>
+            </div>
+        </div>
+
+        <div class="estimated-rent">
+            <small>AI ESTIMATED MONTHLY RENT</small>
+            <strong>₹{{ "{:,}".format(prediction) }}</strong>
+            <span>Based on machine learning model</span>
+        </div>
+    </div>
+</section>
+
+
+<!-- ================= RECOMMENDED PROPERTIES ================= -->
+<section class="recommended-section" style="padding: 60px 8%;">
+    <div class="recommended-heading">
+        <h2>Recommended Properties</h2>
+        <span>Showing exact matches for your criteria</span>
+    </div>
+
+    <div class="property-grid">
+        {% if houses %}
+            {% for house in houses %}
+            {% set prop_img = url_for('static', filename='images/' + house.house_image) %}
+            {% set hall_img = url_for('static', filename='images/' + house.image_hall) %}
+            {% set bed1_img = url_for('static', filename='images/' + house.image_bedroom_1) %}
+            {% set bed2_img = url_for('static', filename='images/' + house.image_bedroom_2) %}
+            {% set bed3_img = url_for('static', filename='images/' + house.image_bedroom_3) %}
+            {% set bed4_img = url_for('static', filename='images/' + house.image_bedroom_4) %}
+            {% set bed5_img = url_for('static', filename='images/' + house.image_bedroom_5) %}
+            {% set kit_img = url_for('static', filename='images/' + house.image_kitchen) %}
+            {% set bath_img = url_for('static', filename='images/' + house.image_bathroom) %}
+            {% set layout1_img = url_for('static', filename='images/' + house.image_layout_1) if house.image_layout_1 else '' %}
+            {% set layout2_img = url_for('static', filename='images/' + house.image_layout_2) if house.image_layout_2 else '' %}
+
+            {% set prop_loc = house.location if house.location else location %}
+            {% set prop_dist = house.district if house.district else district %}
+            {% set prop_state = house.state if house.state else state %}
+            {% set prop_rent = "{:,.0f}".format(house.rent) if house.rent else '{:,}'.format(prediction) %}
+            {% set prop_bhk = house.bhk|int if house.bhk else bhk|int %}
+            {% set prop_bath = house.bathrooms|int if house.bathrooms else 2 %}
+            {% set prop_area = "{:,.0f}".format(house.area) if house.area else '1,100' %}
+            {% set prop_type = house.property_type if house.property_type else property_type %}
+            {% set prop_owner = house.owner_name if house.owner_name else 'Verified Owner' %}
+            {% set prop_contact = house.contact_info if house.contact_info else 'Available on Request' %}
+
+            <div class="property-card">
+                <div class="property-image">
+                    <img src="{{ prop_img }}" alt="Recommended Property">
+                    <div class="match-badge">{{ prop_type }}</div>
+                </div>
+
+                <div class="property-content">
+                    <div class="property-top">
+                        <div>
+                            <h3>{{ prop_loc }}</h3>
+                            <p>📍 {{ prop_dist }}, {{ prop_state }}</p>
+                        </div>
+                        <strong>₹{{ prop_rent }}</strong>
+                    </div>
+
+                    <div class="property-features">
+                        <span>🛏 {{ prop_bhk }} BHK</span>
+                        <span>📐 {{ prop_area }} sq.ft</span>
+                        <span>🏡 {{ prop_type }}</span>
+                    </div>
+
+                    <button type="button" class="property-btn view-details-btn"
+                        data-hall="{{ hall_img }}"
+                        data-bed1="{{ bed1_img }}"
+                        data-bed2="{{ bed2_img }}"
+                        data-bed3="{{ bed3_img }}"
+                        data-bed4="{{ bed4_img }}"
+                        data-bed5="{{ bed5_img }}"
+                        data-kit="{{ kit_img }}"
+                        data-bath="{{ bath_img }}"
+                        data-layout1="{{ layout1_img }}"
+                        data-layout2="{{ layout2_img }}"
+                        data-location="{{ prop_loc }}"
+                        data-region="{{ prop_dist }}, {{ prop_state }}"
+                        data-rent="₹{{ prop_rent }}"
+                        data-bhk="{{ prop_bhk }}"
+                        data-bathcount="{{ prop_bath }}"
+                        data-area="{{ prop_area }} sq.ft"
+                        data-proptype="{{ prop_type }}"
+                        data-owner="{{ prop_owner }}"
+                        data-contact="{{ prop_contact }}"
+                        style="width: 100%; margin-top: 15px; padding: 10px; background: #2563eb; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">
+                        View Details
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p style="text-align: center; grid-column: 1 / -1; color: #777; padding: 40px;">
+                No exact property matches found for this location, property type, and BHK.
+            </p>
+        {% endif %}
+    </div>
+
+    <div class="search-again">
+        <a href="{{ url_for('home') }}#search">← Search Again</a>
+    </div>
+</section>
+
+
+<!-- ================= PROPERTY DETAILS MODAL ================= -->
+<div id="propertyModal" class="modal-overlay" onclick="closeModalOnOutside(event)">
+    <div class="modal-box">
+        <div class="modal-header">
+            <img id="modalImage" src="" alt="Room Preview" title="Click to enlarge" onclick="openLightbox(this.src, currentRoomLabel)">
+            <button type="button" class="modal-close" onclick="closePropertyModal()">&times;</button>
+        </div>
+
+        <div id="roomTabsContainer" class="room-tabs"></div>
+
+        <div class="modal-body">
+            <div class="modal-title-row">
+                <div>
+                    <h3 id="modalLocation">Location</h3>
+                    <p id="modalRegion">📍 District, State</p>
+                </div>
+                <div class="modal-rent" id="modalRent">₹0</div>
+            </div>
+
+            <div class="modal-specs">
+                <span id="modalBhk">🛏 2 BHK</span>
+                <span id="modalArea">📐 1,100 sq.ft</span>
+                <span id="modalBath">🚿 2 Bathrooms</span>
+                <span id="modalPropType">🏡 Apartment</span>
+            </div>
+
+            <div id="modalLayoutBox" class="modal-layout-box" style="display: none;">
+                <small>HOUSE LAYOUT SKETCH (CLICK TO ENLARGE)</small>
+                <div id="modalLayoutThumbs" class="layout-thumb-grid"></div>
+            </div>
+
+            <div class="modal-owner-box">
+                <small>OWNER DETAILS</small>
+                <h4 id="modalOwner">Owner Name</h4>
+                <p id="modalContact">📞 +91 00000 00000</p>
+            </div>
+
+            <button type="button" class="modal-action-btn" onclick="closePropertyModal()">Close Details</button>
+        </div>
+    </div>
+</div>
+
+
+<!-- ================= FULL-SCREEN IMAGE LIGHTBOX ================= -->
+<div id="imageLightbox" class="lightbox-overlay" onclick="closeLightboxOnOutside(event)">
+    <button type="button" class="lightbox-close" onclick="closeLightbox()">&times;</button>
+    <img id="lightboxImage" src="" alt="Enlarged View">
+    <div id="lightboxCaption" class="lightbox-caption"></div>
+</div>
+
+
+<!-- ================= FOOTER ================= -->
+<footer>
+    <div class="footer-logo">
+        <img src="{{ url_for('static', filename='images/logo.jpg') }}" alt="Rentify Logo" class="footer-logo-img">
+        <span>Rentify</span>
+    </div>
+
+    <p>Smart rent prediction and house recommendation.</p>
+
+    <div class="footer-links">
+        <a href="{{ url_for('home') }}">Home</a>
+        <a href="{{ url_for('home') }}#search">Find Houses</a>
+        <a href="{{ url_for('home') }}#features">Features</a>
+        <a href="{{ url_for('home') }}#about">About</a>
+    </div>
+
+    <div class="copyright">
+        © 2026 Rentify. All rights reserved.
+    </div>
+</footer>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+<script>
+    let currentRoomImages = {};
+    let currentRoomLabel = "Room Preview";
+
+    function setModalText(id, text) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+    }
+
+    document.addEventListener('click', (event) => {
+        const button = event.target.closest('.view-details-btn');
+        if (!button) return;
+
+        const dataset = button.dataset;
+        openPropertyModal(
+            dataset.hall,
+            dataset.bed1,
+            dataset.bed2,
+            dataset.bed3,
+            dataset.bed4,
+            dataset.bed5,
+            dataset.kit,
+            dataset.bath,
+            dataset.layout1,
+            dataset.layout2,
+            dataset.location,
+            dataset.region,
+            dataset.rent,
+            dataset.bhk,
+            dataset.bathcount,
+            dataset.area,
+            dataset.proptype,
+            dataset.owner,
+            dataset.contact
+        );
+    });
+
+    function openPropertyModal(hallImg, bed1Img, bed2Img, bed3Img, bed4Img, bed5Img, kitImg, bathImg, layout1Img, layout2Img, location, region, rent, bhk, bath, area, propType, owner, contact) {
+        let bhkNum = parseInt(bhk) || 1;
+        if (bhkNum > 5) bhkNum = 5;
+
+        currentRoomImages = {
+            hall: hallImg,
+            kit: kitImg,
+            bath: bathImg
+        };
+
+        if (bhkNum >= 1) currentRoomImages['bed1'] = bed1Img;
+        if (bhkNum >= 2) currentRoomImages['bed2'] = bed2Img;
+        if (bhkNum >= 3) currentRoomImages['bed3'] = bed3Img;
+        if (bhkNum >= 4) currentRoomImages['bed4'] = bed4Img;
+        if (bhkNum >= 5) currentRoomImages['bed5'] = bed5Img;
+        if (layout1Img) currentRoomImages['layout1'] = layout1Img;
+        if (layout2Img) currentRoomImages['layout2'] = layout2Img;
+
+        let tabsHtml = `<button type="button" onclick="switchRoomImage('hall')" id="tab-hall" class="room-tab active">Living Room</button>`;
+        for (let i = 1; i <= bhkNum; i++) {
+            let label = bhkNum === 1 ? 'Bedroom' : `Bedroom ${i}`;
+            tabsHtml += `<button type="button" onclick="switchRoomImage('bed${i}')" id="tab-bed${i}" class="room-tab">🛏 ${label}</button>`;
+        }
+        tabsHtml += `<button type="button" onclick="switchRoomImage('kit')" id="tab-kit" class="room-tab">Kitchen</button>`;
+        tabsHtml += `<button type="button" onclick="switchRoomImage('bath')" id="tab-bath" class="room-tab">Restroom</button>`;
+
+        if (layout1Img && layout2Img) {
+            tabsHtml += `<button type="button" onclick="switchRoomImage('layout1')" id="tab-layout1" class="room-tab">📐 Floor 1</button>`;
+            tabsHtml += `<button type="button" onclick="switchRoomImage('layout2')" id="tab-layout2" class="room-tab">📐 Floor 2</button>`;
+        } else if (layout1Img) {
+            tabsHtml += `<button type="button" onclick="switchRoomImage('layout1')" id="tab-layout1" class="room-tab">📐 Layout</button>`;
+        }
+
+        const tabsContainer = document.getElementById('roomTabsContainer');
+        if (tabsContainer) {
+            tabsContainer.innerHTML = tabsHtml;
+        }
+
+        const layoutBox = document.getElementById('modalLayoutBox');
+        const layoutThumbs = document.getElementById('modalLayoutThumbs');
+        if (layoutBox && layoutThumbs) {
+            if (layout1Img && layout2Img) {
+                layoutThumbs.innerHTML = `
+                    <div class="layout-thumb-card" onclick="enlargeLayout('layout1', 'Floor 1 Layout')">
+                        <img src="${layout1Img}" alt="Floor 1 Layout">
+                        <span>Floor 1 (Click to zoom)</span>
+                    </div>
+                    <div class="layout-thumb-card" onclick="enlargeLayout('layout2', 'Floor 2 Layout')">
+                        <img src="${layout2Img}" alt="Floor 2 Layout">
+                        <span>Floor 2 (Click to zoom)</span>
+                    </div>
+                `;
+                layoutBox.style.display = 'block';
+            } else if (layout1Img) {
+                layoutThumbs.innerHTML = `
+                    <div class="layout-thumb-card" onclick="enlargeLayout('layout1', 'House Layout')">
+                        <img src="${layout1Img}" alt="House Layout">
+                        <span>House Layout (Click to zoom)</span>
+                    </div>
+                `;
+                layoutBox.style.display = 'block';
+            } else {
+                layoutThumbs.innerHTML = '';
+                layoutBox.style.display = 'none';
+            }
+        }
+
+        switchRoomImage('hall');
+
+        setModalText('modalLocation', location || 'Property');
+        setModalText('modalRegion', '📍 ' + (region || ''));
+        setModalText('modalRent', (rent || '₹0') + '/mo');
+        setModalText('modalBhk', '🛏 ' + (bhk || '1') + ' BHK');
+        setModalText('modalArea', '📐 ' + (area || '1,100 sq.ft'));
+        setModalText('modalBath', '🚿 ' + (bath || '2') + ' Bath');
+        setModalText('modalPropType', '🏡 ' + (propType || 'Property'));
+        setModalText('modalOwner', owner || 'Verified Owner');
+        setModalText('modalContact', '📞 ' + (contact || 'Available on Request'));
+
+        const modal = document.getElementById('propertyModal');
+        if (modal) {
+            modal.classList.add('active');
+        }
+    }
+
+    function switchRoomImage(type) {
+        const modalImg = document.getElementById('modalImage');
+        if (modalImg && currentRoomImages[type]) {
+            modalImg.src = currentRoomImages[type];
+            modalImg.style.objectFit = (type === 'layout1' || type === 'layout2') ? 'contain' : 'cover';
+        }
+
+        document.querySelectorAll('.room-tab').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        const activeBtn = document.getElementById('tab-' + type);
+        if (activeBtn) {
+            activeBtn.classList.add('active');
+            currentRoomLabel = activeBtn.textContent.trim();
+        }
+    }
+
+    function enlargeLayout(type, label) {
+        switchRoomImage(type);
+        if (currentRoomImages[type]) {
+            openLightbox(currentRoomImages[type], label);
+        }
+    }
+
+    function openLightbox(src, caption) {
+        if (!src) return;
+        const lightbox = document.getElementById('imageLightbox');
+        const img = document.getElementById('lightboxImage');
+        const cap = document.getElementById('lightboxCaption');
+        if (lightbox && img) {
+            img.src = src;
+            if (cap) cap.textContent = caption || '';
+            lightbox.classList.add('active');
+        }
+    }
+
+    function closeLightbox() {
+        const lightbox = document.getElementById('imageLightbox');
+        if (lightbox) {
+            lightbox.classList.remove('active');
+        }
+    }
+
+    function closeLightboxOnOutside(event) {
+        if (event.target.id === 'imageLightbox') {
+            closeLightbox();
+        }
+    }
+
+    function closePropertyModal() {
+        const modal = document.getElementById('propertyModal');
+        if (modal) {
+            modal.classList.remove('active');
+        }
+    }
+
+    function closeModalOnOutside(event) {
+        if (event.target.id === 'propertyModal') {
+            closePropertyModal();
+        }
+    }
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            const lightbox = document.getElementById('imageLightbox');
+            if (lightbox && lightbox.classList.contains('active')) {
+                closeLightbox();
+            } else {
+                closePropertyModal();
+            }
+        }
+    });
+</script>
+
+</body>
+</html>

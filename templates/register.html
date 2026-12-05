@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register | Rentify</title>
+    <link rel="icon" type="image/jpeg" href="{{ url_for('static', filename='images/logo.jpg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+
+<header class="navbar">
+    <div class="logo">
+        <img src="{{ url_for('static', filename='images/logo.jpg') }}" alt="Rentify Logo" class="logo-image">
+        <span>Rent<span>ify</span></span>
+    </div>
+    <div class="nav-actions">
+        <a href="{{ url_for('login') }}" class="nav-button" style="text-decoration: none;">Sign In</a>
+    </div>
+</header>
+
+<section class="auth-section">
+    <div class="auth-card">
+        <div class="hero-badge" style="margin-bottom: 14px;">
+            <span>✦</span>
+            User Registration
+        </div>
+
+        <h2>Create User Account</h2>
+        <p class="auth-subtitle">Register to start predicting rent and finding suitable homes.</p>
+
+        {% if error %}
+            <div class="alert alert-error">{{ error }}</div>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('register') }}" class="auth-form">
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" name="name" placeholder="Enter your name" required>
+            </div>
+
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" name="email" placeholder="you@example.com" required>
+            </div>
+
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" name="password" placeholder="At least 6 characters" minlength="6" required>
+            </div>
+
+            <div class="form-group">
+                <label>Confirm Password</label>
+                <input type="password" name="confirm_password" placeholder="Re-enter password" minlength="6" required>
+            </div>
+
+            <button type="submit" class="search-button">
+                <span>Create Account</span>
+                <span class="search-arrow">→</span>
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            Already have an account?
+            <a href="{{ url_for('login') }}">Sign in here</a>
+        </div>
+    </div>
+</section>
+
+</body>
+</html>

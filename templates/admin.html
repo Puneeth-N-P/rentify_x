@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | Rentify</title>
+    <link rel="icon" type="image/jpeg" href="{{ url_for('static', filename='images/logo.jpg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+
+<header class="navbar">
+    <div class="logo">
+        <img src="{{ url_for('static', filename='images/logo.jpg') }}" alt="Rentify Logo" class="logo-image">
+        <span>Rent<span>ify</span></span>
+    </div>
+
+    <nav class="nav-links">
+        <a href="{{ url_for('home') }}">Home</a>
+        <a href="#users-section">Users</a>
+        <a href="#csv-section">CSV Insert</a>
+    </nav>
+
+    <div class="nav-actions">
+        <span class="user-pill">🛡 {{ session.get('user_name', 'Admin') }}</span>
+        <a href="{{ url_for('logout') }}" class="nav-button nav-button-outline">Logout</a>
+    </div>
+</header>
+
+<main class="admin-container">
+    <div class="admin-header">
+        <div>
+            <div class="small-title">ADMIN CONTROL PANEL</div>
+            <h1>Manage Users &amp; Datasets</h1>
+        </div>
+        <form method="POST" action="{{ url_for('admin_retrain_model') }}">
+            <button type="submit" class="hero-button">
+                <span>Retrain AI Model</span>
+                <span>↻</span>
+            </button>
+        </form>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- SUMMARY STATS -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <small>REGISTERED USERS</small>
+            <strong>{{ total_users }}</strong>
+        </div>
+        <div class="stat-card">
+            <small>ADMINS</small>
+            <strong>{{ total_admins }}</strong>
+        </div>
+        <div class="stat-card">
+            <small>HOUSES_7500.CSV ROWS</small>
+            <strong>{{ houses_info.rows }}</strong>
+        </div>
+        <div class="stat-card">
+            <small>RENT_DATA_7500.CSV ROWS</small>
+            <strong>{{ rent_data_info.rows }}</strong>
+        </div>
+    </div>
+
+    <div class="admin-grid">
+        <!-- 1. CHECK ALL USERS & MANAGE ADMINS -->
+        <section class="admin-card" id="users-section">
+            <div class="admin-card-header">
+                <h2>All Registered Users ({{ users|length }})</h2>
+                <span class="muted-text">Stored in SQLite (rentify.db)</span>
+            </div>
+
+            <div class="table-wrapper">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Joined</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td>#{{ u.id }}</td>
+                            <td>{{ u.name }}</td>
+                            <td>{{ u.email }}</td>
+                            <td>
+                                <span class="role-badge {{ 'role-admin' if u.role == 'admin' else 'role-user' }}">
+                                    {{ u.role|upper }}
+                                </span>
+                            </td>
+                            <td>{{ u.created_at }}</td>
+                            <td>
+                                {% if u.id != session.get('user_id') %}
+                                <div style="display: flex; gap: 6px;">
+                                    {% if u.role != 'admin' %}
+                                    <form method="POST" action="{{ url_for('admin_make_admin', user_id=u.id) }}">
+                                        <button type="submit" class="btn-danger-sm" style="background:#eee9ff; color:#6650d6; border-color:#d8ccff;">Make Admin</button>
+                                    </form>
+                                    {% endif %}
+                                    <form method="POST" action="{{ url_for('admin_delete_user', user_id=u.id) }}"
+                                          onsubmit="return confirm('Delete user {{ u.email }}?');">
+                                        <button type="submit" class="btn-danger-sm">Delete</button>
+                                    </form>
+                                </div>
+                                {% else %}
+                                <span class="muted-text">Current</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" style="text-align:center; color:#777;">No users found.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <hr style="margin: 24px 0; border: none; border-top: 1px solid #f0f0f0;">
+            <div class="admin-card-header">
+                <h2>Add New Admin</h2>
+                <span class="muted-text">Creates a new account with Admin privileges</span>
+            </div>
+            <form method="POST" action="{{ url_for('admin_add_admin') }}" class="admin-csv-form">
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label>Admin Name *</label>
+                        <input type="text" name="name" placeholder="Enter name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Admin Email *</label>
+                        <input type="email" name="email" placeholder="admin@example.com" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Password *</label>
+                    <input type="password" name="password" placeholder="At least 6 characters" minlength="6" required>
+                </div>
+                <button type="submit" class="search-button">
+                    <span>Create Admin Account</span>
+                    <span class="search-arrow">→</span>
+                </button>
+            </form>
+        </section>
+
+        <!-- 2. INSERT FIELDS IN BOTH CSV FILES -->
+        <section class="admin-card" id="csv-section">
+            <div class="admin-card-header">
+                <h2>Insert Property into Both CSV Files</h2>
+                <span class="muted-text">Appends to houses_7500.csv &amp; rent_data_7500.csv</span>
+            </div>
+
+            <form method="POST" action="{{ url_for('admin_insert_csv') }}" class="admin-csv-form">
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label>State *</label>
+                        <input type="text" name="state" placeholder="e.g. Karnataka" required>
+                    </div>
+                    <div class="form-group">
+                        <label>District *</label>
+                        <input type="text" name="district" placeholder="e.g. Bengaluru Urban" required>
+                    </div>
+                </div>
+
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label>Location *</label>
+                        <input type="text" name="location" placeholder="e.g. Whitefield" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Property Type *</label>
+                        <input type="text" name="property_type" list="propertyTypeOptions" placeholder="e.g. Apartment, Villa" required>
+                        <datalist id="propertyTypeOptions">
+                            {% for pt in property_types %}
+                            <option value="{{ pt }}">
+                            {% endfor %}
+                        </datalist>
+                    </div>
+                </div>
+
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label>BHK *</label>
+                        <input type="number" name="bhk" min="1" max="10" placeholder="e.g. 2" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Area (sq.ft) *</label>
+                        <input type="number" name="area" min="100" step="1" placeholder="e.g. 1200" required>
+                    </div>
+                </div>
+
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label>Monthly Rent (₹) *</label>
+                        <input type="number" name="rent" min="100" step="1" placeholder="e.g. 25000" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Bathrooms</label>
+                        <input type="number" name="bathrooms" min="1" max="10" value="2">
+                    </div>
+                </div>
+
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label>Owner / Contact Name</label>
+                        <input type="text" name="contact_name" placeholder="e.g. Rajesh Kumar">
+                    </div>
+                    <div class="form-group">
+                        <label>Contact Phone</label>
+                        <input type="text" name="contact_phone" placeholder="e.g. +91 98765 43210">
+                    </div>
+                </div>
+
+                <label class="checkbox-row">
+                    <input type="checkbox" name="retrain" value="1" checked>
+                    <span>Automatically retrain ML model (rent_model.pkl) after inserting</span>
+                </label>
+
+                <button type="submit" class="search-button">
+                    <span>Insert into Both CSV Files</span>
+                    <span class="search-arrow">→</span>
+                </button>
+            </form>
+
+            <div class="csv-meta">
+                <p><strong>houses_7500.csv columns:</strong> {{ houses_info.columns|join(', ') if houses_info.columns else 'File will be created on insert' }}</p>
+                <p><strong>rent_data_7500.csv columns:</strong> {{ rent_data_info.columns|join(', ') if rent_data_info.columns else 'File will be created on insert' }}</p>
+            </div>
+        </section>
+    </div>
+</main>
+
+</body>
+</html>
