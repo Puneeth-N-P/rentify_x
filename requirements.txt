@@ -5,4 +5,4 @@ numpy
 pandas
 scikit-learn
 joblib
-python-dotenvs
+python-dotenv
