@@ -1,6 +1,8 @@
-flask
+Flask
+gunicorn
+Werkzeug
+numpy
 pandas
 scikit-learn
 joblib
-werkzeug
-gunicorn
+python-dotenvs
